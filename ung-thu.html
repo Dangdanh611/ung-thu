@@ -1,0 +1,2267 @@
+<!-- ==========================================
+     TRANSLATE WIDGET - Dịch Ngôn Ngữ Popup
+     Thêm đoạn code này vào trước thẻ </body>
+     ========================================== -->
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  #tw-root * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* --- Floating Button --- */
+  #tw-fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 99999;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    box-shadow: 0 4px 20px rgba(26,115,232,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
+    outline: none;
+  }
+  #tw-fab:hover {
+    transform: scale(1.1) rotate(-5deg);
+    box-shadow: 0 6px 28px rgba(26,115,232,0.6);
+  }
+  #tw-fab svg { width: 26px; height: 26px; fill: #fff; transition: transform 0.3s; }
+  #tw-fab.active { background: linear-gradient(135deg, #0d47a1, #1a73e8); }
+  #tw-fab.active svg { transform: rotate(180deg); }
+
+  /* Pulse ring */
+  #tw-fab::after {
+    content: '';
+    position: absolute;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    border: 2px solid rgba(26,115,232,0.5);
+    animation: tw-pulse 2s ease-out infinite;
+  }
+  @keyframes tw-pulse {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+
+  /* --- Popup Panel --- */
+  #tw-panel {
+    position: fixed;
+    bottom: 96px;
+    right: 28px;
+    z-index: 99998;
+    width: 340px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18), 0 1.5px 6px rgba(0,0,0,0.08);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    overflow: hidden;
+    transform: scale(0.85) translateY(20px);
+    transform-origin: bottom right;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.25s ease;
+  }
+  #tw-panel.open {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Header */
+  #tw-header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    padding: 18px 20px 14px;
+    color: #fff;
+  }
+  #tw-header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  #tw-header-top svg { width: 22px; height: 22px; fill: rgba(255,255,255,0.9); flex-shrink: 0; }
+  #tw-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #fff;
+  }
+  #tw-subtitle {
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.72);
+    padding-left: 32px;
+    line-height: 1.4;
+  }
+
+  /* Body */
+  #tw-body { padding: 16px 18px 18px; }
+
+  /* Lang row */
+  .tw-lang-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tw-lang-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .tw-lang-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #9aa0a6;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .tw-lang-select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #202124;
+    background: #f8f9fa;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='%239aa0a6'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  .tw-lang-select:focus { border-color: #1a73e8; background: #fff; }
+
+  /* Swap button */
+  #tw-swap {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid #e0e0e0;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 18px;
+    transition: background 0.2s, border-color 0.2s, transform 0.3s;
+    outline: none;
+  }
+  #tw-swap:hover { background: #e8f0fe; border-color: #1a73e8; transform: rotate(180deg); }
+  #tw-swap svg { width: 16px; height: 16px; fill: #5f6368; }
+  #tw-swap:hover svg { fill: #1a73e8; }
+
+  /* Translate button */
+  #tw-translate-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #1a73e8, #1557b0);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s, transform 0.15s;
+    outline: none;
+    letter-spacing: -0.1px;
+  }
+  #tw-translate-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  #tw-translate-btn:active { transform: translateY(0); opacity: 1; }
+  #tw-translate-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  /* Status bar */
+  #tw-status {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  #tw-status.info { background: #e8f0fe; color: #1a73e8; display: flex; }
+  #tw-status.success { background: #e6f4ea; color: #137333; display: flex; }
+  #tw-status.error { background: #fce8e6; color: #c5221f; display: flex; }
+  #tw-status.loading { background: #f1f3f4; color: #5f6368; display: flex; }
+
+  /* Restore button */
+  #tw-restore-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    background: transparent;
+    color: #5f6368;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s;
+    outline: none;
+  }
+  #tw-restore-btn:hover { background: #f1f3f4; border-color: #bdc1c6; color: #202124; }
+  #tw-restore-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+  /* Spinner */
+  .tw-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(26,115,232,0.3);
+    border-top-color: #1a73e8;
+    border-radius: 50%;
+    animation: tw-spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes tw-spin { to { transform: rotate(360deg); } }
+
+  /* Divider */
+  .tw-divider {
+    height: 1px;
+    background: #f1f3f4;
+    margin: 14px 0;
+  }
+
+  /* Footer */
+  #tw-footer {
+    padding: 0 18px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #9aa0a6;
+    font-size: 11px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  #tw-footer svg { width: 13px; height: 13px; fill: #9aa0a6; }
+
+  /* Dark overlay on mobile */
+  @media (max-width: 400px) {
+    #tw-panel { width: calc(100vw - 32px); right: 16px; bottom: 84px; }
+    #tw-fab { right: 16px; bottom: 16px; }
+  }
+</style>
+
+<div id="tw-root">
+  <!-- FAB Button -->
+  <button id="tw-fab" title="Dịch trang">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+    </svg>
+  </button>
+
+  <!-- Popup Panel -->
+  <div id="tw-panel">
+    <!-- Header -->
+    <div id="tw-header">
+      <div id="tw-header-top">
+        <svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+        <span id="tw-title">Dịch Trang</span>
+      </div>
+      <div id="tw-subtitle">Dịch nội dung trang sang ngôn ngữ khác</div>
+    </div>
+
+    <!-- Body -->
+    <div id="tw-body">
+      <div class="tw-lang-row">
+        <div class="tw-lang-box">
+          <span class="tw-lang-label">Ngôn ngữ gốc</span>
+          <select class="tw-lang-select" id="tw-src-lang">
+            <option value="auto">🌐 Tự động nhận diện</option>
+            <option value="vi" selected>🇻🇳 Tiếng Việt</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="zh-CN">🇨🇳 中文 (Giản thể)</option>
+            <option value="zh-TW">🇹🇼 中文 (Phồn thể)</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="th">🇹🇭 ภาษาไทย</option>
+            <option value="id">🇮🇩 Bahasa Indonesia</option>
+          </select>
+        </div>
+
+        <button id="tw-swap" title="Hoán đổi ngôn ngữ">
+          <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+        </button>
+
+        <div class="tw-lang-box">
+          <span class="tw-lang-label">Dịch sang</span>
+          <select class="tw-lang-select" id="tw-dest-lang">
+            <option value="en" selected>🇺🇸 English</option>
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="zh-CN">🇨🇳 中文 (Giản thể)</option>
+            <option value="zh-TW">🇹🇼 中文 (Phồn thể)</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="ar">🇸🇦 العربية</option>
+            <option value="th">🇹🇭 ภาษาไทย</option>
+            <option value="id">🇮🇩 Bahasa Indonesia</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="tw-translate-btn">
+        <svg viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+        Dịch trang ngay
+      </button>
+
+      <div id="tw-status"></div>
+
+      <button id="tw-restore-btn">
+        <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7v4l5-5-5-5v4z"/></svg>
+        Khôi phục bản gốc
+      </button>
+    </div>
+
+    <div class="tw-divider"></div>
+
+    <div id="tw-footer">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+      Hỗ trợ bởi Google Translate
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const fab = document.getElementById('tw-fab');
+  const panel = document.getElementById('tw-panel');
+  const translateBtn = document.getElementById('tw-translate-btn');
+  const restoreBtn = document.getElementById('tw-restore-btn');
+  const statusEl = document.getElementById('tw-status');
+  const srcLang = document.getElementById('tw-src-lang');
+  const destLang = document.getElementById('tw-dest-lang');
+  const swapBtn = document.getElementById('tw-swap');
+
+  let isTranslated = false;
+  let originalTexts = []; // { node, original }
+  let isLoading = false;
+
+  // === Toggle panel ===
+  fab.addEventListener('click', () => {
+    const isOpen = panel.classList.contains('open');
+    panel.classList.toggle('open');
+    fab.classList.toggle('active');
+    if (!isOpen) setStatus('info', '🌐 Chọn ngôn ngữ và nhấn Dịch trang ngay');
+  });
+
+  // Close on outside click
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('tw-root').contains(e.target)) {
+      panel.classList.remove('open');
+      fab.classList.remove('active');
+    }
+  });
+
+  // === Swap languages ===
+  swapBtn.addEventListener('click', () => {
+    const s = srcLang.value === 'auto' ? destLang.value : srcLang.value;
+    const d = srcLang.value === 'auto' ? 'vi' : destLang.value;
+    // Only swap if src is not auto
+    if (srcLang.value !== 'auto') {
+      const tmp = srcLang.value;
+      srcLang.value = destLang.value;
+      destLang.value = tmp;
+    }
+  });
+
+  // === Status helper ===
+  function setStatus(type, msg, spinner = false) {
+    statusEl.className = 'tw-status ' + type;
+    statusEl.innerHTML = spinner
+      ? `<div class="tw-spinner"></div><span>${msg}</span>`
+      : `<span>${msg}</span>`;
+    statusEl.style.display = 'flex';
+  }
+  function hideStatus() { statusEl.style.display = 'none'; }
+
+  // === Get all visible text nodes ===
+  function getTextNodes(root) {
+    const walker = document.createTreeWalker(
+      root,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const tag = parent.tagName.toUpperCase();
+          // Skip script, style, noscript, tw-root
+          if (['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','INPUT'].includes(tag)) return NodeFilter.FILTER_REJECT;
+          if (parent.closest('#tw-root')) return NodeFilter.FILTER_REJECT;
+          if (node.textContent.trim().length < 2) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    return nodes;
+  }
+
+  // === Chunk array ===
+  function chunk(arr, size) {
+    const res = [];
+    for (let i = 0; i < arr.length; i += size) res.push(arr.slice(i, i + size));
+    return res;
+  }
+
+  // === Translate a batch of texts via Google Translate (no key needed) ===
+  async function translateTexts(texts, src, dest) {
+    const joined = texts.join('\n\n||||\n\n');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${src}&tl=${dest}&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Lỗi kết nối API dịch');
+    const data = await res.json();
+    // Parse result
+    const translated = data[0].map(item => item[0]).join('');
+    return translated.split('\n\n||||\n\n');
+  }
+
+  // === Main translate ===
+  translateBtn.addEventListener('click', async () => {
+    if (isLoading) return;
+
+    const dest = destLang.value;
+    const src = srcLang.value;
+
+    if (src !== 'auto' && src === dest) {
+      setStatus('error', '⚠️ Ngôn ngữ gốc và đích không được giống nhau!');
+      return;
+    }
+
+    // Restore if already translated
+    if (isTranslated) restoreOriginal();
+
+    isLoading = true;
+    translateBtn.disabled = true;
+    setStatus('loading', 'Đang thu thập nội dung...', true);
+
+    try {
+      const textNodes = getTextNodes(document.body);
+      if (textNodes.length === 0) throw new Error('Không tìm thấy nội dung để dịch');
+
+      originalTexts = textNodes.map(n => ({ node: n, original: n.textContent }));
+      const texts = originalTexts.map(t => t.original.trim());
+
+      setStatus('loading', `Đang dịch ${texts.length} đoạn văn...`, true);
+
+      // Batch: 40 texts per request
+      const batches = chunk(texts, 40);
+      const results = [];
+
+      for (let i = 0; i < batches.length; i++) {
+        setStatus('loading', `Dịch batch ${i+1}/${batches.length}...`, true);
+        const translated = await translateTexts(batches[i], src, dest);
+        results.push(...translated);
+        if (i < batches.length - 1) await new Promise(r => setTimeout(r, 300));
+      }
+
+      // Apply translations
+      originalTexts.forEach((item, idx) => {
+        if (results[idx] !== undefined) {
+          item.node.textContent = results[idx];
+        }
+      });
+
+      isTranslated = true;
+      const destName = destLang.options[destLang.selectedIndex].text.replace(/^[^\s]+\s/, '');
+      setStatus('success', `✅ Đã dịch sang ${destName} thành công!`);
+      restoreBtn.style.display = 'flex';
+
+    } catch (err) {
+      console.error('Translate error:', err);
+      setStatus('error', `❌ ${err.message || 'Lỗi không xác định. Vui lòng thử lại.'}`);
+      restoreOriginal();
+    } finally {
+      isLoading = false;
+      translateBtn.disabled = false;
+    }
+  });
+
+  // === Restore ===
+  function restoreOriginal() {
+    originalTexts.forEach(({ node, original }) => {
+      try { node.textContent = original; } catch(e) {}
+    });
+    originalTexts = [];
+    isTranslated = false;
+    restoreBtn.style.display = 'none';
+  }
+
+  restoreBtn.addEventListener('click', () => {
+    restoreOriginal();
+    setStatus('info', '🔄 Đã khôi phục nội dung gốc');
+  });
+
+})();
+</script>
+<!-- ========================================== --><!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ung Thư — Hiểu Để Sống</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1210;
+    --paper: #f5f0e8;
+    --cream: #ede8db;
+    --rust: #b5391a;
+    --rust-light: #d4613e;
+    --rust-pale: #f0d5cc;
+    --sage: #4a6741;
+    --gold: #c8922a;
+    --gold-pale: #f0e0b0;
+    --muted: #6b5f55;
+    --line: #c8bfb0;
+    --shadow: rgba(26,18,16,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--rust), var(--gold));
+    z-index: 1000; width: 0%; transition: width 0.1s linear;
+    box-shadow: 0 0 8px var(--rust);
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    background: var(--ink);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .header-ribbon {
+    background: var(--rust);
+    text-align: center;
+    padding: 6px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--paper);
+    text-transform: uppercase;
+  }
+
+  .header-main {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    align-items: center;
+    padding: 28px 60px;
+    border-bottom: 1px solid rgba(245,240,232,0.1);
+  }
+
+  .header-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(245,240,232,0.5);
+    letter-spacing: 0.15em;
+    line-height: 1.6;
+  }
+
+  .header-title-block {
+    text-align: center;
+  }
+
+  .header-title-block .site-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 44px;
+    font-weight: 900;
+    color: var(--paper);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    display: block;
+  }
+
+  .header-title-block .site-tagline {
+    font-family: 'Source Serif 4', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: rgba(245,240,232,0.55);
+    letter-spacing: 0.08em;
+    margin-top: 6px;
+    display: block;
+  }
+
+  .header-meta {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: rgba(245,240,232,0.4);
+    letter-spacing: 0.1em;
+    line-height: 1.8;
+  }
+
+  /* ── NAV ── */
+  nav {
+    background: var(--ink);
+    border-bottom: 2px solid var(--rust);
+    padding: 0 60px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  nav::-webkit-scrollbar { display: none; }
+
+  nav a {
+    color: rgba(245,240,232,0.7);
+    text-decoration: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 18px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    white-space: nowrap;
+    transition: color 0.25s, border-color 0.25s;
+  }
+
+  nav a:hover, nav a.active {
+    color: var(--paper);
+    border-bottom-color: var(--rust);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 80px 60px 100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 60px;
+    background: var(--paper);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+
+  .hero-category {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-category::before {
+    content: '';
+    display: inline-block;
+    width: 30px; height: 1px;
+    background: var(--rust);
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(42px, 7vw, 84px);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    max-width: 860px;
+    margin-bottom: 30px;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--rust-light);
+  }
+
+  .hero-lead {
+    font-size: 19px;
+    font-weight: 300;
+    line-height: 1.65;
+    color: rgba(245,240,232,0.75);
+    max-width: 620px;
+    margin-bottom: 40px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    border-left: 2px solid var(--rust);
+    padding-left: 16px;
+  }
+
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--paper);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: rgba(245,240,232,0.5);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 60px;
+  }
+
+  .layout-two-col {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 60px;
+    align-items: start;
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    padding: 70px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  section:last-child { border-bottom: none; }
+
+  .section-header {
+    margin-bottom: 42px;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  h2.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  h2.section-title::after {
+    content: '';
+    display: block;
+    width: 50px; height: 3px;
+    background: var(--rust);
+    margin-top: 14px;
+  }
+
+  h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 32px 0 12px;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin-bottom: 18px;
+    color: var(--ink);
+    font-weight: 300;
+  }
+
+  strong { font-weight: 600; color: var(--ink); }
+
+  /* ── PULL QUOTE ── */
+  blockquote {
+    border-left: 4px solid var(--rust);
+    margin: 36px 0;
+    padding: 20px 28px;
+    background: var(--rust-pale);
+    border-radius: 0 4px 4px 0;
+  }
+
+  blockquote p {
+    font-family: 'Playfair Display', serif;
+    font-size: 21px;
+    font-style: italic;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  /* ── CANCER CARDS ── */
+  .cancer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+    margin-top: 36px;
+  }
+
+  .cancer-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .cancer-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px var(--shadow);
+  }
+
+  .cancer-card .card-accent {
+    height: 4px;
+    background: var(--rust);
+  }
+
+  .cancer-card.green .card-accent { background: var(--sage); }
+  .cancer-card.gold .card-accent { background: var(--gold); }
+  .cancer-card.dark .card-accent { background: var(--ink); }
+  .cancer-card.rose .card-accent { background: #9b4c6f; }
+  .cancer-card.teal .card-accent { background: #2e7d82; }
+
+  .card-body { padding: 24px 26px 28px; }
+
+  .card-icon {
+    font-size: 28px;
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .card-rate {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--rust);
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .card-text {
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.65;
+    margin: 0;
+  }
+
+  .card-expand {
+    padding: 0 26px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.45s ease, padding 0.3s ease;
+  }
+
+  .cancer-card.open .card-expand {
+    max-height: 600px;
+    padding: 0 26px 24px;
+  }
+
+  .card-expand p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    color: var(--muted);
+    background: var(--cream);
+    text-transform: uppercase;
+  }
+
+  /* ── INFO BOXES ── */
+  .info-box {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 24px 28px;
+    margin: 28px 0;
+    position: relative;
+  }
+
+  .info-box::before {
+    content: attr(data-icon);
+    position: absolute;
+    top: -14px; left: 20px;
+    font-size: 22px;
+    background: var(--paper);
+    padding: 0 6px;
+  }
+
+  .info-box.warning {
+    background: #fff8f0;
+    border-color: var(--gold);
+    border-left-width: 4px;
+  }
+
+  .info-box.danger {
+    background: #fff5f3;
+    border-color: var(--rust);
+    border-left-width: 4px;
+  }
+
+  .info-box.success {
+    background: #f3f8f3;
+    border-color: var(--sage);
+    border-left-width: 4px;
+  }
+
+  .info-box h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .info-box p { font-size: 14.5px; margin: 0; }
+
+  /* ── TREATMENT TABLE ── */
+  .treatment-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 28px 0;
+    font-size: 14.5px;
+    background: white;
+    box-shadow: 0 2px 16px var(--shadow);
+  }
+
+  .treatment-table th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 18px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .treatment-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: top;
+    line-height: 1.55;
+  }
+
+  .treatment-table tr:last-child td { border-bottom: none; }
+  .treatment-table tr:nth-child(even) td { background: var(--cream); }
+  .treatment-table tr:hover td { background: var(--rust-pale); transition: background 0.2s; }
+
+  /* ── STAGES ── */
+  .stages-track {
+    display: flex;
+    gap: 0;
+    margin: 32px 0;
+    position: relative;
+  }
+
+  .stages-track::before {
+    content: '';
+    position: absolute;
+    top: 28px; left: 0; right: 0;
+    height: 3px;
+    background: var(--line);
+    z-index: 0;
+  }
+
+  .stage-item {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stage-dot {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    border: 4px solid var(--paper);
+    box-shadow: 0 0 0 2px var(--line);
+    transition: transform 0.3s;
+  }
+
+  .stage-item:hover .stage-dot { transform: scale(1.12); }
+
+  .stage-item:nth-child(1) .stage-dot { background: var(--sage); }
+  .stage-item:nth-child(2) .stage-dot { background: var(--gold); }
+  .stage-item:nth-child(3) .stage-dot { background: var(--rust-light); }
+  .stage-item:nth-child(4) .stage-dot { background: var(--rust); }
+
+  .stage-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .stage-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+    padding: 0 6px;
+  }
+
+  /* ── RISK LIST ── */
+  .risk-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .risk-list li {
+    padding: 12px 16px 12px 44px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    font-size: 14.5px;
+    color: var(--muted);
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .risk-list li:hover { border-color: var(--rust); }
+
+  .risk-list li::before {
+    content: attr(data-n);
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--rust);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── PREVENTION STEPS ── */
+  .prevention-steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 24px 0;
+  }
+
+  .prevention-steps li {
+    counter-increment: step;
+    padding: 20px 24px 20px 70px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    margin-bottom: 10px;
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .prevention-steps li:hover {
+    transform: translateX(4px);
+    box-shadow: -4px 0 0 var(--rust), 0 4px 16px var(--shadow);
+  }
+
+  .prevention-steps li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 22px; top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--rust-pale);
+  }
+
+  .prevention-steps li strong {
+    display: block;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .prevention-steps li span {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: sticky;
+    top: 52px;
+    padding-top: 70px;
+  }
+
+  .sidebar-block {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 22px;
+    margin-bottom: 22px;
+  }
+
+  .sidebar-block h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toc-list {
+    list-style: none;
+    font-size: 13px;
+  }
+
+  .toc-list li {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toc-list li:last-child { border-bottom: none; }
+
+  .toc-list a {
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.2s;
+  }
+
+  .toc-list a:hover { color: var(--rust); }
+
+  .toc-list a::before {
+    content: '→';
+    font-size: 11px;
+    color: var(--rust);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .toc-list a:hover::before { opacity: 1; }
+
+  .quick-stat {
+    text-align: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .quick-stat:last-child { border-bottom: none; }
+
+  .quick-stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--rust);
+    line-height: 1;
+  }
+
+  .quick-stat-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* ── TIMELINE ── */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+    margin: 28px 0;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding: 0 0 28px 22px;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -21px; top: 6px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--rust);
+    border: 3px solid var(--paper);
+    box-shadow: 0 0 0 2px var(--rust);
+  }
+
+  .timeline-year {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--rust);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .timeline-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .timeline-text {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* ── DRUG TABLE ── */
+  .drug-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+
+  .drug-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 18px;
+    transition: box-shadow 0.25s;
+  }
+
+  .drug-card:hover { box-shadow: 0 6px 20px var(--shadow); }
+
+  .drug-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .drug-class {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 10px;
+  }
+
+  .drug-desc {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink);
+    color: rgba(245,240,232,0.6);
+    padding: 60px;
+    margin-top: 80px;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+
+  .footer-brand .brand-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--paper);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .footer-brand p {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.5);
+  }
+
+  .footer-col h5 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 16px;
+  }
+
+  .footer-col ul { list-style: none; }
+
+  .footer-col ul li {
+    font-size: 13px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(245,240,232,0.08);
+    color: rgba(245,240,232,0.55);
+  }
+
+  .footer-bottom {
+    border-top: 1px solid rgba(245,240,232,0.1);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: rgba(245,240,232,0.3);
+  }
+
+  /* ── SCROLL ANIMATIONS ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── BACK TO TOP ── */
+  #back-top {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    width: 44px; height: 44px;
+    background: var(--rust);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 500;
+    box-shadow: 0 4px 16px rgba(181,57,26,0.4);
+  }
+
+  #back-top.visible { opacity: 1; pointer-events: all; }
+  #back-top:hover { transform: scale(1.1) translateY(-2px); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .container { padding: 0 24px; }
+    .header-main { grid-template-columns: 1fr; text-align: center; padding: 24px; }
+    .header-date, .header-meta { display: none; }
+    nav { padding: 0 16px; }
+    .hero { padding: 60px 24px 80px; }
+    .layout-two-col { grid-template-columns: 1fr; }
+    .sidebar { position: static; padding-top: 0; }
+    .risk-list { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; }
+    footer { padding: 40px 24px; }
+    .stages-track { flex-wrap: wrap; }
+    .stage-item { flex: 0 0 50%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-ribbon">Y Học — Sức Khỏe — Khoa Học &nbsp;·&nbsp; Thông tin y khoa chuyên sâu</div>
+  <div class="header-main">
+    <div class="header-date">
+      Chuyên đề<br>Y Học Hiện Đại
+    </div>
+    <div class="header-title-block">
+      <span class="site-name">MedInsight</span>
+      <span class="site-tagline">Hiểu biết y khoa — Sống khỏe mạnh hơn</span>
+    </div>
+    <div class="header-meta">
+      Ấn bản chuyên đề<br>Ung thư học
+    </div>
+  </div>
+  <nav>
+    <a href="#khai-niem">Khái Niệm</a>
+    <a href="#phan-loai">Phân Loại</a>
+    <a href="#nguyen-nhan">Nguyên Nhân</a>
+    <a href="#giai-doan">Giai Đoạn</a>
+    <a href="#dieu-tri">Điều Trị</a>
+    <a href="#thuoc">Thuốc</a>
+    <a href="#phong-ngua">Phòng Ngừa</a>
+    <a href="#lich-su">Lịch Sử</a>
+    <a href="#tuong-lai">Tương Lai</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-category">Chuyên đề Y học</div>
+  <h1>Ung Thư — <em>Hiểu Để Sống</em></h1>
+  <p class="hero-lead">Từ cơ chế tế bào đến liệu pháp miễn dịch tiên tiến — khám phá toàn diện về căn bệnh thế kỷ đang được y học hiện đại chinh phục từng ngày.</p>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-number">20 triệu</div>
+      <div class="stat-label">Ca mới mỗi năm (toàn cầu)</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">9.7 triệu</div>
+      <div class="stat-label">Tử vong / năm</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">200+</div>
+      <div class="stat-label">Loại ung thư khác nhau</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">50%</div>
+      <div class="stat-label">Có thể phòng ngừa được</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container" style="padding-top: 0;">
+  <div class="layout-two-col">
+    <!-- MAIN COLUMN -->
+    <main>
+
+      <!-- 1. KHÁI NIỆM -->
+      <section id="khai-niem">
+        <div class="section-header reveal">
+          <span class="section-label">§ 01 — Định nghĩa cơ bản</span>
+          <h2 class="section-title">Ung Thư Là Gì?</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Ung thư là thuật ngữ chỉ một nhóm lớn các bệnh lý đặc trưng bởi sự <strong>tăng sinh bất thường và không kiểm soát được của các tế bào</strong> trong cơ thể. Những tế bào này có khả năng xâm lấn các mô xung quanh và lan rộng sang các cơ quan khác thông qua hệ thống máu và bạch huyết — một quá trình gọi là <strong>di căn</strong>.</p>
+
+          <p>Trong điều kiện bình thường, tế bào sinh trưởng, phân chia và chết đi theo một chu trình được kiểm soát chặt chẽ. Ung thư xảy ra khi quá trình này bị phá vỡ do các đột biến trong DNA — vật liệu di truyền của tế bào. Những đột biến này có thể là bẩm sinh hoặc tích lũy theo thời gian do các yếu tố môi trường.</p>
+
+          <blockquote><p>Ung thư không phải là một căn bệnh duy nhất mà là hàng trăm bệnh khác nhau, tất cả đều có chung một điểm: tế bào mất khả năng kiểm soát sự phát triển của chính mình.</p></blockquote>
+
+          <h3>Sự khác biệt giữa khối u lành tính và ác tính</h3>
+          <p>Không phải mọi khối u đều là ung thư. <strong>Khối u lành tính</strong> phát triển chậm, có vỏ bọc rõ ràng và không xâm lấn các mô xung quanh. Ngược lại, <strong>khối u ác tính</strong> (ung thư thực sự) phát triển nhanh, không có ranh giới rõ ràng và có khả năng di căn nguy hiểm.</p>
+        </div>
+
+        <div class="info-box danger reveal" data-icon="⚠️">
+          <h4>Dấu hiệu cảnh báo sớm (Quy tắc CAUTION)</h4>
+          <p><strong>C</strong>hange in bowel/bladder habits · <strong>A</strong> sore that doesn't heal · <strong>U</strong>nusual bleeding · <strong>T</strong>hickening or lump · <strong>I</strong>ndigestion difficulty · <strong>O</strong>bvious change in a wart/mole · <strong>N</strong>agging cough or hoarseness — Bất kỳ triệu chứng nào kéo dài trên 2 tuần cần được kiểm tra y tế ngay.</p>
+        </div>
+      </section>
+
+      <!-- 2. PHÂN LOẠI -->
+      <section id="phan-loai">
+        <div class="section-header reveal">
+          <span class="section-label">§ 02 — Dịch tễ học</span>
+          <h2 class="section-title">Các Loại Ung Thư Phổ Biến</h2>
+        </div>
+
+        <p class="reveal">Có hơn 200 loại ung thư được ghi nhận. Dưới đây là những loại phổ biến nhất với tỷ lệ mắc cao trên toàn cầu. Nhấn vào từng thẻ để xem thêm chi tiết.</p>
+
+        <div class="cancer-grid reveal">
+
+          <div class="cancer-card" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">🫁</span>
+              <div class="card-title">Ung Thư Phổi</div>
+              <div class="card-rate">~2.5 triệu ca / năm toàn cầu</div>
+              <p class="card-text">Loại ung thư gây tử vong hàng đầu thế giới, chiếm 18% tổng số ca tử vong do ung thư.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Nguyên nhân chính:</strong> Hút thuốc lá (85% trường hợp), tiếp xúc radon, amiăng, ô nhiễm không khí. Vi rút HPV và EBV có thể đóng vai trò ở một số ca nhất định.<br><br><strong>Triệu chứng:</strong> Ho kéo dài, ho ra máu, đau ngực, khó thở, giảm cân không rõ lý do.<br><br><strong>Điều trị:</strong> Phẫu thuật (giai đoạn sớm), hóa trị, xạ trị, liệu pháp nhắm trúng đích (Erlotinib, Gefitinib), liệu pháp miễn dịch (Pembrolizumab).<br><br><strong>Tỷ lệ sống 5 năm:</strong> ~23% (tất cả giai đoạn), ~63% nếu phát hiện sớm.</p>
+              <div class="tag-list">
+                <span class="tag">NSCLC</span><span class="tag">SCLC</span><span class="tag">Adenocarcinoma</span><span class="tag">Squamous Cell</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cancer-card green" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">🫀</span>
+              <div class="card-title">Ung Thư Đại Trực Tràng</div>
+              <div class="card-rate">~1.9 triệu ca / năm</div>
+              <p class="card-text">Loại ung thư phổ biến thứ 3, với xu hướng trẻ hóa rõ rệt trong những thập kỷ gần đây.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Nguyên nhân:</strong> Polyp đại tràng, chế độ ăn giàu thịt đỏ và thịt chế biến, ít chất xơ, béo phì, ít vận động, hút thuốc, tiền sử gia đình.<br><br><strong>Tầm soát:</strong> Nội soi đại tràng mỗi 10 năm từ tuổi 45. Xét nghiệm máu ẩn trong phân hàng năm.<br><br><strong>Điều trị:</strong> Phẫu thuật cắt bỏ, hóa trị (FOLFOX, FOLFIRI), liệu pháp nhắm trúng đích (Bevacizumab, Cetuximab), liệu pháp miễn dịch (Pembrolizumab cho MSI-H).<br><br><strong>Tỷ lệ sống 5 năm:</strong> ~65% (giai đoạn I: 90%+).</p>
+              <div class="tag-list">
+                <span class="tag">Polyp</span><span class="tag">MSI-H</span><span class="tag">Lynch Syndrome</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cancer-card rose" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">🎗️</span>
+              <div class="card-title">Ung Thư Vú</div>
+              <div class="card-rate">~2.3 triệu ca / năm</div>
+              <p class="card-text">Loại ung thư phổ biến nhất ở phụ nữ, xảy ra khi tế bào vú phát triển không kiểm soát.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Yếu tố nguy cơ:</strong> Đột biến gen BRCA1/BRCA2, tiền sử gia đình, tuổi tác, hormone (liệu pháp HRT), béo phì sau mãn kinh, uống rượu.<br><br><strong>Tầm soát:</strong> Chụp nhũ ảnh (mammogram) hàng năm từ tuổi 40-45. Tự khám vú định kỳ.<br><br><strong>Điều trị:</strong> Phẫu thuật (lumpectomy/mastectomy), xạ trị, liệu pháp hormone (Tamoxifen, Anastrozole), hóa trị, liệu pháp nhắm trúng đích (Trastuzumab/Herceptin cho HER2+), CDK4/6 inhibitors (Palbociclib).<br><br><strong>Tỷ lệ sống 5 năm:</strong> ~91% (tất cả giai đoạn).</p>
+              <div class="tag-list">
+                <span class="tag">ER+</span><span class="tag">HER2+</span><span class="tag">Triple-negative</span><span class="tag">BRCA</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cancer-card gold" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">🟡</span>
+              <div class="card-title">Ung Thư Gan</div>
+              <div class="card-rate">~906 nghìn ca / năm</div>
+              <p class="card-text">Một trong những ung thư có tiên lượng xấu nhất, thường liên quan đến viêm gan B và C mạn tính.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Virus liên quan:</strong> HBV (viêm gan B) và HCV (viêm gan C) là nguyên nhân hàng đầu gây ung thư gan nguyên phát (HCC). Aflatoxin từ nấm mốc trên thực phẩm cũng là yếu tố nguy cơ cao.<br><br><strong>Điều trị:</strong> Phẫu thuật cắt gan, ghép gan, đốt sóng cao tần (RFA), hóa tắc mạch (TACE), Sorafenib (liệu pháp nhắm trúng đích), Atezolizumab + Bevacizumab (immunotherapy).<br><br><strong>Phòng ngừa:</strong> Tiêm vaccine viêm gan B, điều trị sớm HCV bằng thuốc kháng virus DAA (đạt tỷ lệ chữa khỏi 95-99%).</p>
+              <div class="tag-list">
+                <span class="tag">HCC</span><span class="tag">HBV/HCV</span><span class="tag">Cirrhosis</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cancer-card teal" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">🔵</span>
+              <div class="card-title">Ung Thư Dạ Dày</div>
+              <div class="card-rate">~1 triệu ca / năm</div>
+              <p class="card-text">Phổ biến hơn ở Đông Á, Đông Âu và Nam Mỹ, liên quan chặt chẽ đến nhiễm H. pylori.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Vi khuẩn liên quan:</strong> <em>Helicobacter pylori</em> (H. pylori) được WHO phân loại là chất gây ung thư nhóm I, liên quan đến ~75% ca ung thư dạ dày. Nhiễm EBV cũng chiếm ~10% trường hợp.<br><br><strong>Triệu chứng sớm:</strong> Đầy bụng, khó tiêu, buồn nôn dai dẳng — dễ nhầm với viêm loét dạ dày thông thường.<br><br><strong>Điều trị:</strong> Phẫu thuật cắt dạ dày, hóa trị (EOF, FLOT), liệu pháp nhắm trúng đích (Trastuzumab cho HER2+), Ramucirumab, liệu pháp miễn dịch (Nivolumab).<br><br><strong>Diệt H. pylori</strong> bằng phác đồ kháng sinh 2 tuần giảm nguy cơ đáng kể.</p>
+              <div class="tag-list">
+                <span class="tag">H. pylori</span><span class="tag">EBV</span><span class="tag">HER2</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cancer-card dark" onclick="toggleCard(this)">
+            <div class="card-accent"></div>
+            <div class="card-body">
+              <span class="card-icon">⚫</span>
+              <div class="card-title">Ung Thư Cổ Tử Cung</div>
+              <div class="card-rate">~660 nghìn ca / năm</div>
+              <p class="card-text">Loại ung thư có thể phòng ngừa và tầm soát hiệu quả nhất nhờ vaccine HPV và xét nghiệm Pap smear.</p>
+            </div>
+            <div class="card-expand">
+              <p><strong>Nguyên nhân:</strong> Hầu như 100% ca ung thư cổ tử cung do virus HPV (Human Papillomavirus) gây ra, đặc biệt HPV type 16 và 18 chịu trách nhiệm ~70% trường hợp. HPV type 6 và 11 gây mụn cóc sinh dục (lành tính).<br><br><strong>Vaccine HPV:</strong> Gardasil-9 và Cervarix bảo vệ chống các type HPV nguy cơ cao. Hiệu quả nhất khi tiêm trước khi quan hệ tình dục lần đầu (9-12 tuổi).<br><br><strong>Tầm soát:</strong> Pap smear mỗi 3 năm hoặc kết hợp Pap + xét nghiệm HPV mỗi 5 năm từ tuổi 21-65.<br><br><strong>Tỷ lệ sống 5 năm:</strong> ~92% nếu phát hiện giai đoạn khu trú.</p>
+              <div class="tag-list">
+                <span class="tag">HPV 16/18</span><span class="tag">Gardasil-9</span><span class="tag">Pap Smear</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 3. NGUYÊN NHÂN & VIRUS -->
+      <section id="nguyen-nhan">
+        <div class="section-header reveal">
+          <span class="section-label">§ 03 — Cơ chế bệnh sinh</span>
+          <h2 class="section-title">Nguyên Nhân & Virus Gây Ung Thư</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Ung thư phát sinh từ sự tích lũy các đột biến DNA qua thời gian. Các nguyên nhân chính được chia thành ba nhóm lớn: yếu tố môi trường, yếu tố sinh học và yếu tố di truyền.</p>
+
+          <h3>Virus gây ung thư (Oncovirus)</h3>
+          <p>Khoảng <strong>15-20% ca ung thư toàn cầu</strong> có liên quan đến các tác nhân sinh học, chủ yếu là virus. Virus gây ung thư bằng cách chèn vào genome của tế bào chủ, kích hoạt oncogene hoặc ức chế gene ức chế khối u (tumor suppressor genes).</p>
+        </div>
+
+        <table class="treatment-table reveal">
+          <thead>
+            <tr>
+              <th>Virus</th>
+              <th>Loại ung thư liên quan</th>
+              <th>Cơ chế</th>
+              <th>Phòng ngừa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>HPV</strong><br>(Human Papillomavirus)</td>
+              <td>Cổ tử cung, Hầu họng, Hậu môn, Dương vật, Âm hộ</td>
+              <td>Protein E6/E7 vô hiệu hóa p53 và Rb (tumor suppressors)</td>
+              <td>Vaccine Gardasil-9 / Cervarix; Pap smear</td>
+            </tr>
+            <tr>
+              <td><strong>HBV / HCV</strong><br>(Viêm gan B & C)</td>
+              <td>Ung thư gan nguyên phát (HCC)</td>
+              <td>Viêm mạn tính → xơ gan → ung thư; HBV tích hợp vào genome</td>
+              <td>Vaccine HBV; DAA cho HCV; theo dõi siêu âm gan định kỳ</td>
+            </tr>
+            <tr>
+              <td><strong>EBV</strong><br>(Epstein-Barr Virus)</td>
+              <td>U lympho Burkitt, Ung thư vòm họng, U lympho Hodgkin, Ung thư dạ dày EBV+</td>
+              <td>Lây nhiễm tế bào B, gây chuyển hóa ác tính; EBNA, LMP1 kích hoạt NF-κB</td>
+              <td>Chưa có vaccine; nghiên cứu vaccine mRNA đang triển khai</td>
+            </tr>
+            <tr>
+              <td><strong>HTLV-1</strong><br>(Human T-cell Leukemia)</td>
+              <td>Bạch cầu cấp tế bào T người lớn (ATL)</td>
+              <td>Tax protein hoạt hóa các gene tăng sinh tế bào T</td>
+              <td>Không có vaccine; hạn chế lây truyền qua máu, sữa mẹ</td>
+            </tr>
+            <tr>
+              <td><strong>MCV</strong><br>(Merkel Cell Polyomavirus)</td>
+              <td>Ung thư tế bào Merkel (da hiếm gặp)</td>
+              <td>T antigen nhỏ ức chế phosphatase PP2A, tăng sinh tế bào</td>
+              <td>Không có vaccine; phòng tránh tia UV; kiểm tra da định kỳ</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="reveal">
+          <h3>Các yếu tố nguy cơ không phải virus</h3>
+        </div>
+
+        <ul class="risk-list reveal">
+          <li data-n="01">Hút thuốc lá — liên quan đến 15+ loại ung thư</li>
+          <li data-n="02">Tiếp xúc tia UV / nắng mặt trời quá mức</li>
+          <li data-n="03">Béo phì và thừa cân</li>
+          <li data-n="04">Uống rượu bia quá mức</li>
+          <li data-n="05">Tiếp xúc hóa chất độc hại (amiăng, benzene, formaldehyde)</li>
+          <li data-n="06">Phóng xạ ion hóa (X-quang, radon)</li>
+          <li data-n="07">Đột biến gen di truyền (BRCA1/2, APC, MLH1...)</li>
+          <li data-n="08">Chế độ ăn thiếu chất xơ, giàu thịt đỏ và thực phẩm chế biến</li>
+          <li data-n="09">Ít vận động thể chất</li>
+          <li data-n="10">Tuổi tác (nguy cơ tăng theo tuổi)</li>
+        </ul>
+
+        <div class="info-box warning reveal" data-icon="🔬">
+          <h4>Vi khuẩn gây ung thư</h4>
+          <p><em>Helicobacter pylori</em> là vi khuẩn duy nhất được WHO công nhận là chất gây ung thư nhóm I. Nó gây viêm loét dạ dày mạn tính, dẫn đến ung thư dạ dày và u lympho MALT. Điều trị bằng phác đồ kháng sinh 10-14 ngày có thể tiêu diệt vi khuẩn và giảm đáng kể nguy cơ ung thư.</p>
+        </div>
+      </section>
+
+      <!-- 4. GIAI ĐOẠN -->
+      <section id="giai-doan">
+        <div class="section-header reveal">
+          <span class="section-label">§ 04 — Hệ thống phân loại TNM</span>
+          <h2 class="section-title">Giai Đoạn Tiến Triển</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Hệ thống phân giai đoạn TNM (Tumor – Node – Metastasis) là tiêu chuẩn quốc tế để đánh giá mức độ lan rộng của ung thư, từ đó xác định phương pháp điều trị và tiên lượng bệnh.</p>
+        </div>
+
+        <div class="stages-track reveal">
+          <div class="stage-item">
+            <div class="stage-dot">I</div>
+            <div class="stage-label">Giai đoạn I</div>
+            <div class="stage-desc">Khối u nhỏ, khu trú tại chỗ, chưa xâm lấn hạch hoặc cơ quan khác</div>
+          </div>
+          <div class="stage-item">
+            <div class="stage-dot">II</div>
+            <div class="stage-label">Giai đoạn II</div>
+            <div class="stage-desc">Khối u lớn hơn hoặc đã bắt đầu xâm lấn mô gần kề, có thể ảnh hưởng hạch lympho gần</div>
+          </div>
+          <div class="stage-item">
+            <div class="stage-dot">III</div>
+            <div class="stage-label">Giai đoạn III</div>
+            <div class="stage-desc">Khối u đã lan rộng tới các hạch lympho lân cận hoặc mô xung quanh</div>
+          </div>
+          <div class="stage-item">
+            <div class="stage-dot">IV</div>
+            <div class="stage-label">Giai đoạn IV</div>
+            <div class="stage-desc">Di căn xa đến các cơ quan khác như gan, phổi, não, xương</div>
+          </div>
+        </div>
+
+        <div class="reveal">
+          <p>Ngoài hệ thống TNM, các bác sĩ còn sử dụng hệ thống phân độ tế bào học (grading) từ G1 (biệt hóa tốt) đến G4 (không biệt hóa) để đánh giá mức độ ác tính của khối u. Khối u biệt hóa kém (G3-G4) thường tiến triển nhanh hơn và khó điều trị hơn.</p>
+        </div>
+      </section>
+
+      <!-- 5. ĐIỀU TRỊ -->
+      <section id="dieu-tri">
+        <div class="section-header reveal">
+          <span class="section-label">§ 05 — Y học hiện đại</span>
+          <h2 class="section-title">Phương Pháp Điều Trị</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Y học hiện đại cung cấp nhiều phương pháp điều trị ung thư, thường được kết hợp với nhau tùy theo loại ung thư, giai đoạn và tình trạng sức khỏe tổng thể của bệnh nhân.</p>
+        </div>
+
+        <table class="treatment-table reveal">
+          <thead>
+            <tr>
+              <th>Phương pháp</th>
+              <th>Cơ chế tác động</th>
+              <th>Ưu điểm</th>
+              <th>Tác dụng phụ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Phẫu thuật</strong></td>
+              <td>Cắt bỏ trực tiếp khối u và mô xung quanh</td>
+              <td>Hiệu quả cao cho giai đoạn sớm; có thể điều trị dứt điểm</td>
+              <td>Rủi ro gây mê, nhiễm trùng, mất chức năng cơ quan</td>
+            </tr>
+            <tr>
+              <td><strong>Hóa trị (Chemotherapy)</strong></td>
+              <td>Thuốc tiêu diệt tế bào phân chia nhanh</td>
+              <td>Tác động toàn thân, hiệu quả với ung thư di căn</td>
+              <td>Rụng tóc, buồn nôn, ức chế tủy xương, suy giảm miễn dịch</td>
+            </tr>
+            <tr>
+              <td><strong>Xạ trị (Radiotherapy)</strong></td>
+              <td>Tia phóng xạ phá hủy DNA tế bào ung thư</td>
+              <td>Chính xác, bảo tồn mô lành xung quanh (IMRT, SBRT)</td>
+              <td>Bỏng da, mệt mỏi, tổn thương mô lành gần vùng chiếu</td>
+            </tr>
+            <tr>
+              <td><strong>Liệu pháp nhắm trúng đích (Targeted Therapy)</strong></td>
+              <td>Thuốc nhắm vào các phân tử đặc hiệu của tế bào ung thư</td>
+              <td>Ít tác dụng phụ hơn hóa trị; hiệu quả với các đột biến đặc hiệu</td>
+              <td>Kháng thuốc theo thời gian; phát ban da, tiêu chảy</td>
+            </tr>
+            <tr>
+              <td><strong>Liệu pháp miễn dịch (Immunotherapy)</strong></td>
+              <td>Tăng cường hệ miễn dịch tấn công tế bào ung thư</td>
+              <td>Có thể tạo ra đáp ứng lâu dài; hiệu quả với nhiều loại ung thư</td>
+              <td>Phản ứng viêm tự miễn (irAE) ở các cơ quan</td>
+            </tr>
+            <tr>
+              <td><strong>CAR-T Cell Therapy</strong></td>
+              <td>Biến đổi gen tế bào T để nhận diện và tiêu diệt ung thư</td>
+              <td>Hiệu quả vượt trội với một số ung thư máu; có thể điều trị dứt điểm</td>
+              <td>Hội chứng giải phóng cytokine (CRS), độc tính thần kinh</td>
+            </tr>
+            <tr>
+              <td><strong>Ghép tủy xương / Tế bào gốc</strong></td>
+              <td>Thay thế tủy xương bị ung thư bằng tế bào gốc lành mạnh</td>
+              <td>Điều trị dứt điểm cho nhiều ung thư máu và tủy</td>
+              <td>Phản ứng thải ghép, nhiễm trùng nặng, thời gian hồi phục dài</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="info-box success reveal" data-icon="✅">
+          <h4>Liệu pháp miễn dịch — Bước đột phá của thế kỷ 21</h4>
+          <p>Năm 2018, James Allison và Tasuku Honjo đã đoạt giải Nobel Y học vì phát hiện ra liệu pháp ức chế điểm kiểm soát miễn dịch (immune checkpoint inhibitors). Các thuốc như Pembrolizumab (Keytruda), Nivolumab (Opdivo) đã thay đổi hoàn toàn tiên lượng của nhiều loại ung thư giai đoạn cuối, giúp một số bệnh nhân đạt thuyên giảm kéo dài nhiều năm.</p>
+        </div>
+      </section>
+
+      <!-- 6. THUỐC -->
+      <section id="thuoc">
+        <div class="section-header reveal">
+          <span class="section-label">§ 06 — Dược học ung thư</span>
+          <h2 class="section-title">Các Loại Thuốc Điều Trị</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Kho thuốc điều trị ung thư đang mở rộng với tốc độ nhanh chóng. Dưới đây là các nhóm thuốc quan trọng nhất trong y học hiện đại.</p>
+        </div>
+
+        <div class="drug-grid reveal">
+          <div class="drug-card">
+            <div class="drug-name">Trastuzumab</div>
+            <div class="drug-class">Kháng thể đơn dòng · HER2 inhibitor</div>
+            <p class="drug-desc">Điều trị ung thư vú HER2+ và ung thư dạ dày HER2+. Nhận biết và gắn vào protein HER2 dư thừa, ngăn tế bào ung thư phát triển. Thương hiệu: Herceptin.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Pembrolizumab</div>
+            <div class="drug-class">PD-1 Inhibitor · Immunotherapy</div>
+            <p class="drug-desc">Ức chế điểm kiểm soát miễn dịch PD-1, "giải phóng" tế bào T để tấn công ung thư. Hiệu quả trên 30+ loại ung thư. Thương hiệu: Keytruda.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Imatinib</div>
+            <div class="drug-class">BCR-ABL inhibitor · CML</div>
+            <p class="drug-desc">Điều trị bạch cầu tủy mạn (CML) và GIST. Thuốc nhắm trúng đích đầu tiên thành công, biến đổi CML từ bệnh nan y thành bệnh mạn tính kiểm soát được. Thương hiệu: Gleevec.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Bevacizumab</div>
+            <div class="drug-class">VEGF Inhibitor · Anti-angiogenic</div>
+            <p class="drug-desc">Ngăn khối u tạo mạch máu mới (angiogenesis) bằng cách ức chế VEGF. Dùng cho ung thư đại trực tràng, phổi, não và cổ tử cung di căn. Thương hiệu: Avastin.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Cisplatin</div>
+            <div class="drug-class">Platinum compound · Chemotherapy</div>
+            <p class="drug-desc">Hóa chất gốc bạch kim, tạo cầu nối chéo với DNA làm tế bào ung thư không thể nhân đôi. Nền tảng của nhiều phác đồ hóa trị cho ung thư phổi, buồng trứng, tinh hoàn.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Tamoxifen / Anastrozole</div>
+            <div class="drug-class">Hormone therapy · Breast cancer</div>
+            <p class="drug-desc">Tamoxifen ức chế receptor estrogen; Anastrozole giảm sản xuất estrogen. Điều trị và phòng ngừa tái phát ung thư vú ER+. Sử dụng 5-10 năm sau phẫu thuật.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Osimertinib</div>
+            <div class="drug-class">EGFR inhibitor · NSCLC</div>
+            <p class="drug-desc">Thuốc thế hệ 3 nhắm trúng đột biến EGFR T790M trong ung thư phổi không tế bào nhỏ. Vượt qua cơ chế kháng thuốc của thế hệ trước. Thương hiệu: Tagrisso.</p>
+          </div>
+          <div class="drug-card">
+            <div class="drug-name">Axicabtagene ciloleucel</div>
+            <div class="drug-class">CAR-T Cell · Gene therapy</div>
+            <p class="drug-desc">Liệu pháp CAR-T được FDA phê duyệt đầu tiên cho u lympho tế bào B lớn lan tỏa (DLBCL). Tế bào T bệnh nhân được biến đổi gen để nhận diện CD19. Thương hiệu: Yescarta.</p>
+          </div>
+        </div>
+
+        <div class="info-box reveal" data-icon="💊">
+          <h4>Thử nghiệm lâm sàng</h4>
+          <p>Hàng nghìn thử nghiệm lâm sàng đang được tiến hành toàn cầu. Bệnh nhân có thể tiếp cận thuốc mới nhất trước khi được phê duyệt chính thức. Tại Việt Nam, Bệnh viện Vinmec, Bệnh viện Chợ Rẫy, BV Ung Bướu TP.HCM và BV K Hà Nội thường có các chương trình thử nghiệm. Nên hỏi bác sĩ chuyên khoa ung thư về khả năng tham gia.</p>
+        </div>
+      </section>
+
+      <!-- 7. PHÒNG NGỪA -->
+      <section id="phong-ngua">
+        <div class="section-header reveal">
+          <span class="section-label">§ 07 — Y học dự phòng</span>
+          <h2 class="section-title">Phòng Ngừa & Giảm Thiểu Nguy Cơ</h2>
+        </div>
+
+        <div class="reveal">
+          <p>WHO ước tính rằng <strong>khoảng 30-50% ca ung thư có thể được phòng ngừa</strong> bằng cách thay đổi lối sống và áp dụng các biện pháp bảo vệ. Đây là đầu tư tốt nhất cho sức khỏe dài hạn.</p>
+        </div>
+
+        <ol class="prevention-steps reveal">
+          <li>
+            <strong>Không hút thuốc lá</strong>
+            <span>Cai thuốc lá là hành động dự phòng ung thư quan trọng nhất. Nguy cơ ung thư phổi giảm 50% sau 10 năm cai thuốc và về gần mức bình thường sau 20 năm.</span>
+          </li>
+          <li>
+            <strong>Duy trì cân nặng khỏe mạnh & vận động thường xuyên</strong>
+            <span>Béo phì làm tăng nguy cơ 13 loại ung thư. 150 phút tập aerobic vừa phải mỗi tuần giảm nguy cơ ung thư vú và đại trực tràng 10-20%.</span>
+          </li>
+          <li>
+            <strong>Chế độ ăn chống ung thư</strong>
+            <span>Ưu tiên rau củ quả (ít nhất 5 phần/ngày), ngũ cốc nguyên hạt, hạn chế thịt đỏ dưới 500g/tuần, tránh thịt chế biến (xúc xích, thịt hun khói), hạn chế muối và đường.</span>
+          </li>
+          <li>
+            <strong>Tiêm vaccine phòng ngừa ung thư</strong>
+            <span>Vaccine HPV (Gardasil-9) phòng ung thư cổ tử cung và nhiều ung thư liên quan HPV. Vaccine viêm gan B phòng ung thư gan. Đây là biện pháp trực tiếp nhất để ngăn ung thư.</span>
+          </li>
+          <li>
+            <strong>Tầm soát định kỳ</strong>
+            <span>Mammogram (ung thư vú), nội soi đại tràng (ung thư đại trực tràng), Pap smear (ung thư cổ tử cung), PSA (ung thư tiền liệt tuyến), CT ngực liều thấp (ung thư phổi ở người hút thuốc). Phát hiện sớm tăng tỷ lệ chữa khỏi lên đến 90%+.</span>
+          </li>
+          <li>
+            <strong>Hạn chế uống rượu bia</strong>
+            <span>Rượu bia là chất gây ung thư nhóm I, liên quan đến ung thư miệng, họng, thực quản, gan, đại tràng và vú. Không có mức độ "an toàn" nào — ít hơn là tốt hơn.</span>
+          </li>
+          <li>
+            <strong>Bảo vệ khỏi tia UV</strong>
+            <span>Sử dụng kem chống nắng SPF 30+ mỗi ngày, đội mũ và mặc áo dài tay khi ra ngoài. Tránh phơi nắng từ 10h-16h. Không sử dụng giường tắm nắng nhân tạo.</span>
+          </li>
+          <li>
+            <strong>Kiểm soát môi trường làm việc</strong>
+            <span>Sử dụng đồ bảo hộ khi tiếp xúc hóa chất. Kiểm tra nồng độ radon trong nhà. Tránh tiếp xúc amiăng, benzene, formaldehyde và các carcinogen công nghiệp.</span>
+          </li>
+        </ol>
+
+        <div class="info-box success reveal" data-icon="🥗">
+          <h4>Chế độ ăn MIND / Mediterranean</h4>
+          <p>Nghiên cứu cho thấy chế độ ăn Địa Trung Hải — giàu dầu olive, cá, rau củ, các loại hạt và ngũ cốc nguyên hạt — giảm nguy cơ nhiều loại ung thư. Curcumin (trong nghệ), resveratrol (trong nho đỏ), lycopene (trong cà chua nấu chín) và sulforaphane (trong bông cải xanh) đều có nghiên cứu tiền lâm sàng hứa hẹn về tính chất chống ung thư.</p>
+        </div>
+      </section>
+
+      <!-- 8. LỊCH SỬ -->
+      <section id="lich-su">
+        <div class="section-header reveal">
+          <span class="section-label">§ 08 — Biên niên sử y học</span>
+          <h2 class="section-title">Lịch Sử Nghiên Cứu Ung Thư</h2>
+        </div>
+
+        <div class="timeline reveal">
+          <div class="timeline-item">
+            <div class="timeline-year">~2600 TCN</div>
+            <div class="timeline-title">Ghi chép đầu tiên</div>
+            <p class="timeline-text">Papyrus Edwin Smith của Ai Cập cổ đại mô tả 8 trường hợp khối u vú và ghi chú: "Không có cách điều trị."</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">1761</div>
+            <div class="timeline-title">Ung thư nghề nghiệp đầu tiên</div>
+            <p class="timeline-text">John Hill (London) liên kết việc hít thuốc lá với ung thư mũi — mô tả đầu tiên về ung thư do môi trường.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">1895</div>
+            <div class="timeline-title">Phát hiện tia X và xạ trị</div>
+            <p class="timeline-text">Wilhelm Röntgen phát hiện tia X. Chỉ vài năm sau, bức xạ được dùng để điều trị ung thư — khởi đầu của xạ trị học.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">1953</div>
+            <div class="timeline-title">Cấu trúc DNA</div>
+            <p class="timeline-text">Watson và Crick giải mã chuỗi xoắn kép DNA — nền tảng để hiểu cơ chế đột biến gây ung thư ở cấp độ phân tử.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">1971</div>
+            <div class="timeline-title">Tuyên chiến với ung thư</div>
+            <p class="timeline-text">Tổng thống Nixon ký Đạo luật Quốc gia về Ung thư, đầu tư hàng tỷ USD cho nghiên cứu — khởi đầu kỷ nguyên nghiên cứu ung thư hiện đại.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">1997</div>
+            <div class="timeline-title">Kháng thể đơn dòng đầu tiên</div>
+            <p class="timeline-text">FDA phê duyệt Rituximab — kháng thể đơn dòng đầu tiên điều trị ung thư lympho, mở ra kỷ nguyên liệu pháp nhắm trúng đích sinh học.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">2001</div>
+            <div class="timeline-title">Imatinib — Viên đạn thần kỳ</div>
+            <p class="timeline-text">FDA phê duyệt Gleevec cho CML — thuốc nhắm trúng đích đầu tiên thực sự thành công, biến bạch cầu tủy mạn từ bệnh chết người thành bệnh mạn tính kiểm soát được.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">2011</div>
+            <div class="timeline-title">Liệu pháp miễn dịch đầu tiên</div>
+            <p class="timeline-text">Ipilimumab (anti-CTLA-4) được phê duyệt cho melanoma giai đoạn IV — bước ngoặt của immunotherapy. Một số bệnh nhân đạt thuyên giảm kéo dài nhiều năm.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">2017</div>
+            <div class="timeline-title">CAR-T Cell — Liệu pháp gene</div>
+            <p class="timeline-text">FDA phê duyệt CAR-T cell therapy đầu tiên (Tisagenlecleucel) cho ALL ở trẻ em — liệu pháp gene đầu tiên được phê duyệt cho bệnh ung thư.</p>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-year">2023–nay</div>
+            <div class="timeline-title">Vaccine ung thư mRNA</div>
+            <p class="timeline-text">Moderna và BioNTech triển khai vaccine ung thư mRNA cá nhân hóa (mRNA-4157 + Pembrolizumab) — cho kết quả đầy hứa hẹn với melanoma trong thử nghiệm Phase 2.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. TƯƠNG LAI -->
+      <section id="tuong-lai">
+        <div class="section-header reveal">
+          <span class="section-label">§ 09 — Y học của ngày mai</span>
+          <h2 class="section-title">Tương Lai Của Điều Trị Ung Thư</h2>
+        </div>
+
+        <div class="reveal">
+          <p>Khoa học đang tiến nhanh hơn bao giờ hết. Những công nghệ sau đây có thể định hình lại cách chúng ta hiểu và điều trị ung thư trong 10-20 năm tới.</p>
+
+          <h3>1. Liquid Biopsy — Sinh thiết lỏng</h3>
+          <p>Phát hiện ung thư qua một lần xét nghiệm máu đơn giản bằng cách tìm DNA ung thư tuần hoàn (ctDNA), tế bào ung thư tự do (CTC) trong máu. Công nghệ này có thể tầm soát nhiều loại ung thư cùng lúc trước khi có triệu chứng, và theo dõi đáp ứng điều trị theo thời gian thực. Galleri test (Grail) hiện tầm soát được 50+ loại ung thư trong một mẫu máu.</p>
+
+          <h3>2. Vaccine ung thư cá nhân hóa (mRNA)</h3>
+          <p>Dựa trên giải trình tự gene khối u của từng bệnh nhân, vaccine mRNA cá nhân hóa huấn luyện hệ miễn dịch nhận diện chính xác các neoantigen — protein đặc trưng của tế bào ung thư. Thử nghiệm Phase 2 của Moderna/MSD với melanoma cho thấy giảm 49% nguy cơ tái phát khi kết hợp với Pembrolizumab.</p>
+
+          <h3>3. Trí tuệ nhân tạo trong chẩn đoán</h3>
+          <p>AI đang vượt qua các chuyên gia bác sĩ trong việc phát hiện ung thư da, ung thư vú qua mammogram, khối u phổi qua CT và ung thư đại tràng qua nội soi. DeepMind (Google) đã phát triển AlphaFold giải mã cấu trúc protein — giúp thiết kế thuốc chống ung thư hiệu quả hơn.</p>
+
+          <h3>4. Liệu pháp tế bào NK & γδ T</h3>
+          <p>Tế bào NK (Natural Killer) và tế bào T γδ có thể được đông lạnh từ người hiến tặng và truyền cho nhiều bệnh nhân (liệu pháp "off-the-shelf"), khắc phục hạn chế đắt tiền và mất thời gian của CAR-T truyền thống. Nhiều thử nghiệm lâm sàng đang cho kết quả tích cực.</p>
+
+          <h3>5. CRISPR và chỉnh sửa gene</h3>
+          <p>CRISPR-Cas9 có thể loại bỏ các đột biến gây ung thư, tăng cường tế bào miễn dịch chống ung thư và xóa bỏ gen giúp ung thư kháng thuốc. Năm 2021, thử nghiệm CRISPR đầu tiên trên người cho thấy an toàn và có dấu hiệu hiệu quả tại Penn Medicine.</p>
+        </div>
+
+        <div class="info-box success reveal" data-icon="🔭">
+          <h4>Mục tiêu "Moonshot" — Tiêu diệt ung thư</h4>
+          <p>Tổng thống Biden năm 2022 đã tái khởi động Chương trình Cancer Moonshot với mục tiêu giảm 50% tỷ lệ tử vong do ung thư trong 25 năm. EU cũng triển khai Kế hoạch Châu Âu Chống Ung thư với ngân sách 4 tỷ euro. Cộng đồng khoa học toàn cầu đang hội tụ với niềm tin rằng đây có thể là thế hệ cuối cùng mà ung thư còn là căn bệnh đáng sợ nhất.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-block">
+        <h4>📋 Mục Lục</h4>
+        <ul class="toc-list">
+          <li><a href="#khai-niem">Khái niệm cơ bản</a></li>
+          <li><a href="#phan-loai">Các loại phổ biến</a></li>
+          <li><a href="#nguyen-nhan">Nguyên nhân & Virus</a></li>
+          <li><a href="#giai-doan">Giai đoạn tiến triển</a></li>
+          <li><a href="#dieu-tri">Phương pháp điều trị</a></li>
+          <li><a href="#thuoc">Các loại thuốc</a></li>
+          <li><a href="#phong-ngua">Phòng ngừa</a></li>
+          <li><a href="#lich-su">Lịch sử nghiên cứu</a></li>
+          <li><a href="#tuong-lai">Tương lai y học</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-block">
+        <h4>📊 Thống Kê Toàn Cầu 2024</h4>
+        <div class="quick-stat">
+          <div class="quick-stat-num">20M+</div>
+          <div class="quick-stat-label">Ca mắc mới mỗi năm</div>
+        </div>
+        <div class="quick-stat">
+          <div class="quick-stat-num">9.7M</div>
+          <div class="quick-stat-label">Tử vong mỗi năm</div>
+        </div>
+        <div class="quick-stat">
+          <div class="quick-stat-num">53M+</div>
+          <div class="quick-stat-label">Người đang sống với ung thư</div>
+        </div>
+        <div class="quick-stat">
+          <div class="quick-stat-num">#2</div>
+          <div class="quick-stat-label">Nguyên nhân tử vong toàn cầu</div>
+        </div>
+        <div class="quick-stat">
+          <div class="quick-stat-num">177K</div>
+          <div class="quick-stat-label">Ca mới/năm tại Việt Nam</div>
+        </div>
+      </div>
+
+      <div class="sidebar-block">
+        <h4>🇻🇳 Ung Thư Tại Việt Nam</h4>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;">Việt Nam đứng trong top 50 quốc gia có gánh nặng ung thư cao nhất. 5 loại phổ biến nhất:</p>
+        <ul style="list-style:none;margin-top:10px;">
+          <li style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);">1. Ung thư gan</li>
+          <li style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);">2. Ung thư phổi</li>
+          <li style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);">3. Ung thư vú</li>
+          <li style="padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);">4. Ung thư dạ dày</li>
+          <li style="padding:6px 0;font-size:13px;color:var(--muted);">5. Ung thư đại trực tràng</li>
+        </ul>
+      </div>
+
+      <div class="sidebar-block" style="background:#fff5f3;border-color:var(--rust);">
+        <h4>🆘 Đường dây hỗ trợ</h4>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin:0;">
+          <strong style="display:block;margin-bottom:6px;">Bệnh viện K Hà Nội</strong>
+          ☎ 024 3971 4971<br><br>
+          <strong style="display:block;margin-bottom:6px;">BV Ung Bướu TP.HCM</strong>
+          ☎ 028 3955 7860<br><br>
+          <strong style="display:block;margin-bottom:6px;">Hội Ung thư Việt Nam</strong>
+          vca.org.vn
+        </p>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="brand-name">MedInsight</span>
+        <p>Chuyên trang thông tin y học dành cho cộng đồng. Nội dung được biên soạn từ các nguồn tài liệu y khoa uy tín bao gồm WHO, IARC, NCI, ASCO và các tạp chí y học đã được bình duyệt. Thông tin chỉ mang tính giáo dục, không thay thế tư vấn y tế chuyên nghiệp.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Nguồn tham khảo</h5>
+        <ul>
+          <li>WHO — World Health Organization</li>
+          <li>IARC — Cancer Research</li>
+          <li>NCI — National Cancer Institute</li>
+          <li>ASCO — Oncology Society</li>
+          <li>The Lancet Oncology</li>
+          <li>New England Journal of Medicine</li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Chủ đề liên quan</h5>
+        <ul>
+          <li>Di truyền học ung thư</li>
+          <li>Ung thư nhi khoa</li>
+          <li>Palliative care</li>
+          <li>Dinh dưỡng & ung thư</li>
+          <li>Tâm lý bệnh nhân ung thư</li>
+          <li>Nghiên cứu lâm sàng</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 MedInsight · Thông tin y khoa chuyên sâu</span>
+      <span>Nội dung chỉ mang tính giáo dục · Không thay thế tư vấn y tế</span>
+    </div>
+  </div>
+</footer>
+
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+  // Progress bar
+  window.addEventListener('scroll', () => {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = (window.scrollY / total) * 100;
+    document.getElementById('progress-bar').style.width = progress + '%';
+
+    // Back to top button
+    const btn = document.getElementById('back-top');
+    if (window.scrollY > 400) btn.classList.add('visible');
+    else btn.classList.remove('visible');
+  });
+
+  // Reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        // stagger children if multiple
+        const children = entry.target.querySelectorAll('.cancer-card, .drug-card, .stage-item');
+        children.forEach((child, i) => {
+          child.style.transitionDelay = (i * 0.07) + 's';
+          child.style.opacity = '0';
+          child.style.transform = 'translateY(20px)';
+          setTimeout(() => {
+            child.style.opacity = '1';
+            child.style.transform = 'translateY(0)';
+            child.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          }, 100 + i * 70);
+        });
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Cancer card toggle
+  function toggleCard(card) {
+    const isOpen = card.classList.contains('open');
+    document.querySelectorAll('.cancer-card.open').forEach(c => c.classList.remove('open'));
+    if (!isOpen) card.classList.add('open');
+  }
+
+  // Active nav highlight
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+      const top = section.offsetTop - 80;
+      if (window.scrollY >= top) current = section.getAttribute('id');
+    });
+    navLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+    });
+  });
+
+  // Smooth counter animation for hero stats
+  function animateCounter(el, end, duration = 1500) {
+    const start = 0;
+    const step = (timestamp) => {
+      if (!start) start = timestamp;
+      const progress = Math.min((timestamp - start) / duration, 1);
+      el.textContent = Math.floor(progress * end).toLocaleString('vi-VN');
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // Hero entrance animation
+  document.addEventListener('DOMContentLoaded', () => {
+    const hero = document.querySelector('.hero');
+    if (hero) {
+      hero.style.opacity = '0';
+      hero.style.transform = 'translateY(20px)';
+      setTimeout(() => {
+        hero.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+        hero.style.opacity = '1';
+        hero.style.transform = 'translateY(0)';
+      }, 100);
+    }
+  });
+</script>
+</body>
+</html>
